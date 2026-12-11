@@ -1,132 +1,117 @@
 
 # ERCOT Energy Grid Analytics
 
-An end-to-end data analytics project examining electricity
-demand, renewable energy generation, and evolving grid
-flexibility requirements across the Texas electricity market
-from 2021 to 2025.
+An analysis of electricity demand, wind and solar generation,
+and changes in the Texas power grid from 2021 to 2025.
 
-## Project Overview
+The project examines changes in daily net load patterns,
+renewable generation, and evening ramp rates using hourly
+electricity data from the EIA.
 
-The rapid expansion of renewable energy has changed how
-electricity grids balance supply and demand throughout the day.
+## Dashboard
 
-This project analyzes historical ERCOT electricity data to
-evaluate how increasing wind and solar generation has affected
-net load patterns, renewable energy penetration, and evening
-ramping requirements.
+![ERCOT Dashboard](dashboard.png)
 
-## Power BI Dashboard
+The Power BI dashboard includes:
 
-![ERCOT Energy Analytics Dashboard](dashboard.png)
-
-The interactive dashboard includes:
-
-- Peak electricity demand
-- Average electricity demand
+- Peak and average electricity demand
 - Average net load
 - Wind and solar share of electricity demand
-- Historical duck curve evolution
-- Evening net load ramp rates
-- Interactive reporting-year filters
+- Changes in the ERCOT duck curve
+- Evening ramp rates
+- Interactive year filters
 
-## Technology Stack
+## Tools Used
 
-| Technology | Purpose |
-|---|---|
-| Python | Data extraction and transformation |
-| REST API | EIA electricity data ingestion |
-| SQLite | Relational data storage |
-| SQL | Data joins and analytical transformations |
-| Pandas | Data manipulation and aggregation |
-| Matplotlib | Analytical visualizations |
-| Jupyter | Exploratory analysis and data validation |
-| Power BI | Interactive business intelligence dashboard |
-| DAX | Dynamic analytical measures |
-| Pytest | Automated testing |
-| Git | Version control |
+- Python
+- SQL and SQLite
+- Pandas
+- Matplotlib
+- Power BI and DAX
+- Jupyter Notebook
+- REST API
+- Pytest
+- Git
 
 ## Data Pipeline
 
+Hourly electricity data is collected from the EIA API,
+validated, and stored in a SQLite database.
+
+SQL and Python are used to combine and analyze the data.
+The processed data is then exported to Power BI.
+
 ```mermaid
 flowchart TD
-    A[EIA REST API] --> B[Python Extraction]
+    A[EIA API] --> B[Python Data Extraction]
     B --> C[Data Validation]
     C --> D[SQLite Database]
-    D --> E[SQL Transformations]
-    E --> F[Pandas Analysis]
-    F --> G[Matplotlib Visualizations]
-    F --> H[Processed CSV]
-    H --> I[Power BI Dashboard]
+    D --> E[SQL and Pandas]
+    E --> F[Python Visualizations]
+    E --> G[CSV Export]
+    G --> H[Power BI Dashboard]
 ```
 
-The extraction pipeline includes API pagination, retry
-handling, duplicate detection, timestamp validation,
-and transactional database loading.
+The extraction script includes API pagination, retry handling,
+duplicate detection, and database transactions.
 
-## Dataset
+## Data
 
-Source: U.S. Energy Information Administration (EIA)
-Open Data API v2.
+The data comes from the U.S. Energy Information
+Administration (EIA) Open Data API.
 
-- Region: ERCOT
-- Frequency: Hourly
-- Period: January 2021 through December 2025 (UTC)
-- Raw records: 131,419
-- Expected analytical hours: 43,824
-- Complete analytical hours: 43,795
-- Excluded incomplete hours: 29
-- Analytical coverage: 99.9338%
+| Metric | Value |
+|---|---:|
+| Region | ERCOT |
+| Period | 2021–2025 UTC |
+| Frequency | Hourly |
+| Raw records | 131,419 |
+| Expected hours | 43,824 |
+| Complete hours | 43,795 |
+| Excluded hours | 29 |
+| Data coverage | 99.93% |
 
 ### Data Quality
 
-| Series | Expected | Retrieved | Completeness |
-|---|---:|---:|---:|
-| Demand | 43,824 | 43,823 | 99.998% |
-| Solar | 43,824 | 43,796 | 99.936% |
-| Wind | 43,824 | 43,800 | 99.945% |
+| Series | Records | Missing Hours |
+|---|---:|---:|
+| Demand | 43,823 | 1 |
+| Solar | 43,796 | 28 |
+| Wind | 43,800 | 24 |
 
-Missing observations were investigated using a dedicated
+Missing observations were investigated in a separate
 Jupyter notebook.
 
-Only hours containing complete demand, wind, and solar
-observations were included in the net load analysis.
-Missing generation observations were not replaced with zero.
+Solar and wind both had a 24-hour data gap in December
+2025. After accounting for overlapping gaps, 29 unique
+hours were excluded from the analysis.
 
-## Analytical Methodology
+Only hours with complete demand, wind, and solar data
+were included. Missing values were not replaced with zeros.
 
-### Net Load
+## Analysis
 
-Net load represents electricity demand remaining after
-subtracting wind and solar generation.
+### Electricity Demand and Net Load
 
-Net Load = Electricity Demand - Solar Generation - Wind Generation
+Net load is the amount of electricity demand remaining
+after subtracting wind and solar generation.
 
-### Wind and Solar Penetration
+Net Load = Demand - Wind - Solar
 
-Wind and solar generation were calculated as a percentage
-of total observed electricity demand.
+![Hourly Demand](outputs/hourly_demand.png)
 
-### Evening Ramp Rate
+Electricity demand generally peaks in the late afternoon,
+while net load peaks later in the evening as solar
+generation declines.
 
-The average evening ramp rate measures the change in the
-annual average hourly net load profile between 4 PM and
-8 PM Central Time.
-
-Ramp Rate = (8 PM Net Load - 4 PM Net Load) / 4
-
-## Key Findings
-
-### 1. Rapid Solar Generation Growth
+### Wind and Solar Generation
 
 Observed solar generation increased by approximately 343%
-between 2021 and 2025, more than quadrupling over the period.
+between 2021 and 2025.
 
-### 2. Increasing Wind and Solar Penetration
-
-Combined wind and solar generation increased from the
-equivalent of 28.20% of electricity demand in 2021 to
-37.45% in 2025.
+Wind remained relatively stable as a percentage of
+electricity demand, while solar accounted for most of
+the increase in the combined wind and solar share.
 
 | Year | Solar Share | Wind Share | Combined Share |
 |---|---:|---:|---:|
@@ -136,40 +121,49 @@ equivalent of 28.20% of electricity demand in 2021 to
 | 2024 | 10.30% | 24.09% | 34.39% |
 | 2025 | 13.87% | 23.58% | 37.45% |
 
-### 3. Evolution of the Duck Curve
+Shares are calculated relative to observed electricity demand.
 
-![Historical Net Load](outputs/annual_net_load.png)
+![Wind and Solar](outputs/renewable_penetration.png)
 
-The historical net load profiles show a progressively
-deeper daytime trough and stronger evening ramp,
-consistent with increasing solar penetration.
+### The ERCOT Duck Curve
 
-### 4. Increasing Evening Ramp Requirements
+The duck curve shows how net load changes throughout
+the day.
 
-![Evening Ramp Rate](outputs/evening_ramp.png)
+Between 2021 and 2025, the ERCOT net load profile developed
+a deeper daytime trough and a steeper evening increase,
+consistent with growing solar generation.
 
-The average evening net load ramp rate increased
-approximately eighteenfold between 2021 and 2025.
+![Duck Curve](outputs/annual_net_load.png)
 
-These findings illustrate the increasing importance
-of flexible generation, energy storage, and demand-side
-management.
+### Evening Ramp Rates
 
-## Additional Visualizations
+The evening ramp rate measures the increase in average
+net load between 4 PM and 8 PM Central Time.
 
-### Electricity Demand vs. Net Load
+Ramp Rate = (8 PM Net Load - 4 PM Net Load) / 4
 
-![Hourly Demand](outputs/hourly_demand.png)
+| Year | Average Ramp Rate (MW/h) |
+|---|---:|
+| 2021 | 181 |
+| 2022 | 779 |
+| 2023 | 1,141 |
+| 2024 | 2,127 |
+| 2025 | 3,172 |
 
-### Renewable Energy Penetration
+![Evening Ramp](outputs/evening_ramp.png)
 
-![Renewable Penetration](outputs/renewable_penetration.png)
+The average evening ramp rate was approximately 17.5 times
+higher in 2025 than in 2021.
+
+This highlights the importance of energy storage,
+flexible power generation, and balancing electricity
+supply and demand as solar generation continues to grow.
 
 ## Project Structure
 
 ```text
 ercot-net-load/
-├── data/
 ├── notebooks/
 │   └── 01_data_quality.ipynb
 ├── outputs/
@@ -189,38 +183,45 @@ ercot-net-load/
 └── README.md
 ```
 
-## Getting Started
+The SQLite database and processed CSV are generated
+when the project is run locally.
 
-### 1. Create a virtual environment
+## Running the Project
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/darenrakowski-oss/ercot-net-load.git
+cd ercot-net-load
+```
+
+### 2. Set up the Python environment
 
 ```powershell
 python -m venv venv
-venv\Scripts\activate
-```
-
-### 2. Install dependencies
-
-```powershell
+.\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 ```
 
-### 3. Configure the EIA API key
+### 3. Set up the EIA API key
 
-Register for a free API key at:
+A free API key can be obtained from:
 
 https://www.eia.gov/opendata/
 
-Set the environment variable in PowerShell:
+Set the API key as an environment variable:
 
 ```powershell
 $env:EIA_API_KEY="YOUR_API_KEY"
 ```
 
-### 4. Extract the data
+### 4. Download the data
 
 ```powershell
 python src/pull_data.py
 ```
+
+This creates the SQLite database in the data folder.
 
 ### 5. Run the analysis
 
@@ -228,26 +229,20 @@ python src/pull_data.py
 python src/analyze_data.py
 ```
 
-This generates the SQLite-derived analytical dataset,
-visualizations, and processed CSV used by Power BI.
+This generates four charts and a processed CSV file
+in the outputs folder.
 
 ### 6. Open the Power BI dashboard
 
 Open ERCOT_Energy_Analytics.pbix in Power BI Desktop.
 
 Update the CSV source path in Power Query to point to
-outputs/ercot_hourly.csv in your local project directory,
-then refresh the report.
+your local outputs/ercot_hourly.csv file and refresh
+the dashboard.
 
-## Automated Testing
+## Testing
 
-Run the automated tests after generating the database:
-
-```powershell
-python -m pytest tests/ -v
-```
-
-The test suite checks:
+The project includes 11 automated tests covering:
 
 - Dataset availability
 - Required columns
@@ -258,22 +253,29 @@ The test suite checks:
 - Timestamp ranges
 - Time zone conversions
 - Valid hourly values
-- Data validation execution
-- Evening ramp arithmetic
+- Data validation
+- Evening ramp rate arithmetic
+
+Run the tests after downloading the data:
+
+```powershell
+python -m pytest tests/ -v
+```
 
 Local test results: 11 passed.
 
 ## Limitations
 
-- Incomplete hourly observations are excluded.
-- The extraction window uses UTC calendar years, while
-  reporting uses Central Time.
+- Hours with incomplete data were excluded.
+- Data was collected in UTC and converted to Central Time.
+- The first six UTC observations fall in local year 2020
+  and are excluded from local-year reporting.
 - The final six local hours of 2025 are outside the
   extraction window.
-- Annual energy totals represent available observations.
-- Historical associations do not establish causation.
-- The analysis does not explicitly model electricity prices,
-  transmission constraints, or battery dispatch.
+- Annual totals are based on available observations.
+- Electricity prices, transmission constraints, and
+  battery dispatch are not included in the analysis.
+- The observed trends do not establish causation.
 
 ## Data Source
 
